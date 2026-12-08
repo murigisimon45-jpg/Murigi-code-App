@@ -8,6 +8,8 @@ const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { createClient } = require('@supabase/supabase-js');
+const path = require('path');
+const fs = require('fs');
 
 const app = express();
 app.use(cors());
@@ -41,6 +43,13 @@ async function auth(req, res, next) {
   }
 }
 
+app.get('/', (req, res) => {
+  const lower = path.join(__dirname, 'index.html');
+  const upper = path.join(__dirname, 'Index.html');
+  const file = fs.existsSync(lower) ? lower : upper;
+  if (fs.existsSync(file)) return res.sendFile(file);
+  return res.json({ ok: true, message: 'Backend is running but index.html not found. Upload index.html to GitHub root next to server.js' });
+});
 app.get('/health', (req, res) => res.json({ ok: true, service: 'study-code-backend' }));
 
 app.post('/api/auth/signup', async (req, res) => {
