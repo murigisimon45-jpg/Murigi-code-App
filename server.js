@@ -64,11 +64,12 @@ app.post('/api/auth/signup', async (req, res) => {
   const password = String(req.body?.password || '');
   if (!name || !username || !password) return res.status(400).json({ error: 'Fill in all fields.' });
   if (password.length < 8) return res.status(400).json({ error: 'Choose a stronger password.' });
-  const { data: existing } = await supabase.from('users').select('id').eq('username', username).maybeSingle();
+  const { data: existing, error: checkError } = await supabase.from('users').select('id').eq('username', username).maybeSingle();
+  if (checkError) { console.error('SIGNUP CHECK FAILED:', checkError.message); return res.status(500).json({ error: 'Database error: ' + checkError.message + ' - Did you run schema.sql in Supabase?' }); }
   if (existing) return res.status(409).json({ error: 'That username is already taken.' });
   const password_hash = await bcrypt.hash(password, 10);
   const { data, error } = await supabase.from('users').insert([{ name, username, password_hash }]).select('id,name,username').single();
-  if (error) return res.status(500).json({ error: 'Could not create account. Try again.' });
+  if (error) { console.error('SIGNUP INSERT FAILED:', error.message); return res.status(500).json({ error: 'Could not create account: ' + error.message }); }
   const token = signToken(data);
   res.json({ token, user: data });
 });
