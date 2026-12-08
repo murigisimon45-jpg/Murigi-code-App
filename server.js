@@ -23,9 +23,14 @@ const PORT = process.env.PORT || 10000;
 if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
   console.warn('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY - set them in Render env vars');
 }
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
-  auth: { autoRefreshToken: false, persistSession: false }
-});
+let supabase = null;
+try {
+  if (SUPABASE_URL && SUPABASE_SERVICE_KEY) {
+    supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+  } else {
+    console.error('SUPABASE_URL or SERVICE_KEY missing - API will return error until env vars are set in Render');
+  }
+} catch (e) { console.error('Failed to init Supabase:', e.message); }
 
 function signToken(user) {
   return jwt.sign({ id: user.id, username: user.username, name: user.name }, JWT_SECRET, { expiresIn: '30d' });
@@ -53,6 +58,7 @@ app.get('/', (req, res) => {
 app.get('/health', (req, res) => res.json({ ok: true, service: 'study-code-backend' }));
 
 app.post('/api/auth/signup', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Backend Supabase keys not set in Render. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Environment.' });
   const name = String(req.body?.name || '').trim();
   const username = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
@@ -68,6 +74,7 @@ app.post('/api/auth/signup', async (req, res) => {
 });
 
 app.post('/api/auth/login', async (req, res) => {
+  if (!supabase) return res.status(500).json({ error: 'Backend Supabase keys not set in Render. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Environment.' });
   const username = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
   if (!username || !password) return res.status(400).json({ error: 'Enter username and password.' });
@@ -131,4 +138,3 @@ app.put('/api/workspace', auth, async (req, res) => {
 });
 
 app.listen(PORT, () => console.log('Study Code backend on port ' + PORT));
-
