@@ -63,7 +63,9 @@ app.post('/api/auth/signup', async (req, res) => {
   const username = String(req.body?.username || '').trim();
   const password = String(req.body?.password || '');
   if (!name || !username || !password) return res.status(400).json({ error: 'Fill in all fields.' });
-  if (password.length < 8) return res.status(400).json({ error: 'Choose a stronger password.' });
+  const nameParts = name.split(/\s+/).filter(Boolean);
+  if (nameParts.length < 2 || nameParts.some(p => p.length < 2)) return res.status(400).json({ error: 'Enter your full name - first name and last name.' });
+  if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   const { data: existing, error: checkError } = await supabase.from('users').select('id').eq('username', username).maybeSingle();
   if (checkError) { console.error('SIGNUP CHECK FAILED:', checkError.message); return res.status(500).json({ error: 'Database error: ' + checkError.message + ' - Did you run schema.sql in Supabase?' }); }
   if (existing) return res.status(409).json({ error: 'That username is already taken.' });
